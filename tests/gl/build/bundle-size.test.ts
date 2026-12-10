@@ -198,6 +198,35 @@ describe("babylon-lite-gl bundle size ceilings", () => {
         expect(all.contents.byteLength, "HTML-in-Canvas textures grew beyond their budget").toBeLessThanOrEqual(9700);
     });
 
+    it("keeps the optional 3D helpers out of bundles that do not import them", async () => {
+        const bundle = async (exports: string) =>
+            (
+                await build({
+                    stdin: { contents: `export { ${exports} } from "babylon-lite-gl";`, resolveDir: repoRoot, sourcefile: "three-d-entry.ts" },
+                    bundle: true,
+                    minify: true,
+                    treeShaking: true,
+                    format: "esm",
+                    target: "esnext",
+                    platform: "browser",
+                    legalComments: "none",
+                    alias: liteGlAlias,
+                    write: false,
+                })
+            ).outputFiles[0]!;
+        const threeD = /polygonOffset|POLYGON_OFFSET_FILL|lite-gl-lit|hemiGroundColor|inertialAlphaOffset|pointermove/;
+        const core = "createGLEngine, createEffect, setEffectMatrix, createMeshVao, drawMesh, setDepthState, setCullState, setBlendState, createRawTexture, runRenderLoop";
+        expect((await bundle(core)).text).not.toMatch(threeD);
+        expect((await bundle("multiplyMat4, perspectiveMat4LH")).text).not.toMatch(threeD);
+
+        const all = await bundle(
+            `${core}, createMat4, multiplyMat4, composeMat4, quatFromAxisAngle, createTransformNode, computeWorldMatrix, createArcRotateCamera, updateArcRotateCamera, attachArcRotateCameraControls, projectPoint, setDepthBias, createLitEffect`
+        );
+        expect(all.text).toMatch(threeD);
+        // Measured with this esbuild configuration, including the core GL helpers above.
+        expect(all.contents.byteLength, "core GL + 3D helpers grew beyond their budget").toBeLessThanOrEqual(20700);
+    });
+
     for (const scene of scenes) {
         it(`scene${scene.id} (${scene.slug}) ≤ ${scene.maxRawKB} KB raw`, async () => {
             const { rawKB, gzipKB } = await measureSceneBundle(scene.id);

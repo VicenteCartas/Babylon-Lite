@@ -288,6 +288,43 @@ straight-alpha texels drawn with `GLBlendMode.ALPHA` need the default
 `premultipliedAlpha: true` canvas. Full specification:
 `docs/gl/architecture/05-html-in-canvas-texture.md`.
 
+### Optional 3D helpers
+
+Left-handed math, transform nodes, an orbit camera, point projection, depth
+bias and a lit textured effect. Each is a separate function, so apps that don't
+import them don't ship them.
+
+```ts
+import {
+    createArcRotateCamera,
+    attachArcRotateCameraControls,
+    updateArcRotateCamera,
+    createLitEffect,
+    createTransformNode,
+    computeWorldMatrix,
+    setDepthBias,
+    setEffectMatrix,
+    useEffect,
+    runRenderLoop,
+} from "@babylonjs/lite-gl";
+
+const camera = createArcRotateCamera(-Math.PI / 2, Math.PI / 2.5, 30, { x: 0, y: 16, z: 0 });
+attachArcRotateCameraControls(camera, canvas); // pointer drag + arrow keys (rotation only)
+const lit = createLitEffect(engine, { alphaTest: true }); // hemispheric + directional light, diffuse texture
+const node = createTransformNode("arm", body);
+
+runRenderLoop(engine, () => {
+    updateArcRotateCamera(camera, canvas.width / canvas.height);
+    useEffect(lit);
+    setEffectMatrix(lit, "viewProjection", camera.viewProjectionMatrix);
+    setEffectMatrix(lit, "world", computeWorldMatrix(node));
+    setDepthBias(engine, 0, -2); // StandardMaterial.zOffsetUnits; pull an overlay toward the camera
+    // ...set the lit uniforms, bind the mesh and draw
+});
+```
+
+Full specification: `docs/gl/architecture/06-3d.md`.
+
 ### Babylon Native (`@babylonjs/lite-gl/native`)
 
 > **Experimental and temporary.** This backend is a temporary implementation

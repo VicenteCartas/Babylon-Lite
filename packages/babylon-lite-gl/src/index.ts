@@ -232,3 +232,30 @@ export {
     disposeTextRenderer,
 } from "./text/text-renderer.js";
 export { setFontWeightOffset } from "./text/set-font-weight-offset.js";
+
+// ─── 3D (optional) ───────────────────────────────────────────────────
+// Left-handed math, transform hierarchy, orbit camera, projection, depth bias
+// and a lit textured effect. Each piece tree-shakes independently; consumers
+// that import none of them ship none of their code.
+export type { GLMat4, GLVec3, GLQuat, GLTransformNode, GLArcRotateCamera, GLLitEffectOptions } from "./family.js";
+export {
+    createMat4,
+    identityMat4,
+    multiplyMat4,
+    invertMat4,
+    composeMat4,
+    lookAtMat4LH,
+    perspectiveMat4LH,
+    transformCoordinates,
+    transformNormal,
+    quatFromAxisAngle,
+    quatFromYawPitchRoll,
+    multiplyQuat,
+} from "./math-3d.js";
+export { createTransformNode, computeWorldMatrix } from "./transform-node.js";
+export { createArcRotateCamera, updateArcRotateCamera } from "./arc-rotate-camera.js";
+export { attachArcRotateCameraControls } from "./arc-rotate-camera-controls.js";
+export type { GLArcRotateCameraControlsOptions } from "./arc-rotate-camera-controls.js";
+export { projectPoint } from "./project-point.js";
+export { setDepthBias } from "./depth-bias.js";
+export { createLitEffect, GL_LIT_UNIFORMS } from "./lit-effect.js";

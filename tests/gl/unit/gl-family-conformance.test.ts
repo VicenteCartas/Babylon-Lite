@@ -209,6 +209,27 @@ const webUberKit: GLKit<Web.WebGLFamily, GLOpName> & Web.WebGLHostOps = {
     unregisterTextRenderer: Web.unregisterTextRenderer,
     disposeTextRenderer: Web.disposeTextRenderer,
     setFontWeightOffset: Web.setFontWeightOffset,
+    // Optional 3D
+    createMat4: Web.createMat4,
+    identityMat4: Web.identityMat4,
+    multiplyMat4: Web.multiplyMat4,
+    invertMat4: Web.invertMat4,
+    composeMat4: Web.composeMat4,
+    lookAtMat4LH: Web.lookAtMat4LH,
+    perspectiveMat4LH: Web.perspectiveMat4LH,
+    transformCoordinates: Web.transformCoordinates,
+    transformNormal: Web.transformNormal,
+    quatFromAxisAngle: Web.quatFromAxisAngle,
+    quatFromYawPitchRoll: Web.quatFromYawPitchRoll,
+    multiplyQuat: Web.multiplyQuat,
+    createTransformNode: Web.createTransformNode,
+    computeWorldMatrix: Web.computeWorldMatrix,
+    createArcRotateCamera: Web.createArcRotateCamera,
+    updateArcRotateCamera: Web.updateArcRotateCamera,
+    attachArcRotateCameraControls: Web.attachArcRotateCameraControls,
+    projectPoint: Web.projectPoint,
+    setDepthBias: Web.setDepthBias,
+    createLitEffect: Web.createLitEffect,
 };
 
 const nativeUberKit: GLKit<Native.NativeGLFamily, NativeOpName> & Native.NativeGLHostOps = {

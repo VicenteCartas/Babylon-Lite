@@ -1,3 +1,4 @@
+import type { attachArcRotateCameraControls } from "./arc-rotate-camera-controls.js";
 import type { GLBlendMode, GLBlendState } from "./blend.js";
 import type { GLEngineContext, createGLEngine, createHostOwnedGLEngine, disposeGLEngine, getRenderingCanvas } from "./context.js";
 import type { GLDepthState, GLStencilOpState, GLStencilState } from "./depth-stencil.js";
@@ -114,4 +115,5 @@ export interface WebGLHostOps {
     readonly whenHtmlInCanvasTextureReady: typeof whenHtmlInCanvasTextureReady;
     readonly disposeHtmlInCanvasTexture: typeof disposeHtmlInCanvasTexture;
     readonly readRenderTargetPixelsToBuffer: typeof readRenderTargetPixelsToBuffer;
+    readonly attachArcRotateCameraControls: typeof attachArcRotateCameraControls;
 }

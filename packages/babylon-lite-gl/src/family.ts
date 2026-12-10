@@ -111,6 +111,115 @@ export interface GLFamilyMeshVertexBuffer<VertexBuffer, AttributeDescriptor> {
 }
 
 /**
+ * A column-major 4x4 matrix (translation in elements 12..14), in Babylon.js's
+ * left-handed conventions. Upload it with `setEffectMatrix`.
+ */
+export type GLMat4 = Float32Array;
+
+/** A 3-component vector or point. */
+export interface GLVec3 {
+    x: number;
+    y: number;
+    z: number;
+}
+
+/** A rotation quaternion. */
+export interface GLQuat {
+    x: number;
+    y: number;
+    z: number;
+    w: number;
+}
+
+/** A node in a transform hierarchy (Babylon.js `TransformNode`). Mutate its fields, then call `computeWorldMatrix`. */
+export interface GLTransformNode {
+    /** Optional label for debugging. */
+    name: string;
+    /** Local translation relative to the parent. */
+    position: GLVec3;
+    /** Local rotation relative to the parent. */
+    rotation: GLQuat;
+    /** Local scale. */
+    scaling: GLVec3;
+    /** Parent node, or `null` for a root. */
+    parent: GLTransformNode | null;
+    /** World matrix written by `computeWorldMatrix`. */
+    readonly worldMatrix: GLMat4;
+}
+
+/**
+ * An orbit camera that looks at `target` from spherical coordinates (`alpha`,
+ * `beta`, `radius`) — Babylon.js `ArcRotateCamera`. Mutate its fields, then call
+ * `updateArcRotateCamera` once per frame.
+ */
+export interface GLArcRotateCamera {
+    /** Longitudinal rotation in radians. */
+    alpha: number;
+    /** Latitudinal rotation in radians, measured from the up axis. */
+    beta: number;
+    /** Distance from the target. */
+    radius: number;
+    /** Point the camera orbits and looks at. */
+    target: GLVec3;
+    /** Vertical field of view in radians. Default `0.8`. */
+    fov: number;
+    /** Near clip distance. Default `1`. */
+    minZ: number;
+    /** Far clip distance. Default `10000`. */
+    maxZ: number;
+    /** Minimum `alpha`, or `null` for none. */
+    lowerAlphaLimit: number | null;
+    /** Maximum `alpha`, or `null` for none. */
+    upperAlphaLimit: number | null;
+    /** Minimum `beta`, or `null` for none. Default `0.01`. */
+    lowerBetaLimit: number | null;
+    /** Maximum `beta`, or `null` for none. Default `π - 0.01`. */
+    upperBetaLimit: number | null;
+    /** Minimum `radius`, or `null` for none. */
+    lowerRadiusLimit: number | null;
+    /** Maximum `radius`, or `null` for none. */
+    upperRadiusLimit: number | null;
+    /** Per-frame decay of the inertial offsets. Default `0.9`. */
+    inertia: number;
+    /** Pending `alpha` change, applied and decayed by `updateArcRotateCamera`. */
+    inertialAlphaOffset: number;
+    /** Pending `beta` change, applied and decayed by `updateArcRotateCamera`. */
+    inertialBetaOffset: number;
+    /** Pending `radius` decrease, applied and decayed by `updateArcRotateCamera`. */
+    inertialRadiusOffset: number;
+    /** World-space eye position written by `updateArcRotateCamera`. */
+    readonly position: GLVec3;
+    /** View matrix written by `updateArcRotateCamera`. */
+    readonly viewMatrix: GLMat4;
+    /** Projection matrix written by `updateArcRotateCamera`. */
+    readonly projectionMatrix: GLMat4;
+    /** `projectionMatrix * viewMatrix`, written by `updateArcRotateCamera`. */
+    readonly viewProjectionMatrix: GLMat4;
+    /** Input hooks run at the start of each update. Installed by camera controls.
+     * @internal */
+    _inputs?: (() => void)[];
+}
+
+/** Options for `createLitEffect`. */
+export interface GLLitEffectOptions {
+    /** Sample `diffuseSampler` with the `uv` attribute. Default `true`. */
+    texture?: boolean;
+    /** Apply the hemispheric and directional lights. When `false` only `emissiveColor` lights the surface. Default `true`. */
+    lighting?: boolean;
+    /** Discard fragments whose texture alpha is below `alphaCutoff` and write opaque alpha. Default `false`. */
+    alphaTest?: boolean;
+    /**
+     * Optional GLSL that replaces the diffuse lookup. It must define
+     * `vec4 sampleDiffuse(sampler2D s, vec2 uv)` returning straight (non-premultiplied)
+     * RGBA, and may declare extra uniforms. Use it for custom filtering such as
+     * pixel-art anti-aliasing. Default: `texture(s, uv)`.
+     */
+    sampleDiffuseSource?: string;
+    /** Extra uniform names that `sampleDiffuseSource` declares. */
+    extraUniformNames?: readonly string[];
+}
+
+/**
  * Values backend-neutral code may supply for the {@link GLFamily} slots that
  * have them. Every backend that implements a slot accepts its value here.
  */
@@ -480,6 +589,27 @@ export interface GLOps<F extends GLFamily> {
     readonly unregisterTextRenderer: (renderer: F["textRenderer"]) => void;
     readonly disposeTextRenderer: (renderer: F["textRenderer"]) => void;
     readonly setFontWeightOffset: (data: F["textData"], run: number | F["glyphRun"], offset: number) => void;
+
+    // Optional 3D: math, transform hierarchy, orbit camera, projection, depth bias and lit effect
+    readonly createMat4: () => GLMat4;
+    readonly identityMat4: (out: GLMat4) => GLMat4;
+    readonly multiplyMat4: (out: GLMat4, a: GLMat4, b: GLMat4) => GLMat4;
+    readonly invertMat4: (out: GLMat4, m: GLMat4) => GLMat4 | null;
+    readonly composeMat4: (out: GLMat4, scaling: GLVec3, rotation: GLQuat, translation: GLVec3) => GLMat4;
+    readonly lookAtMat4LH: (out: GLMat4, eye: GLVec3, target: GLVec3, up: GLVec3) => GLMat4;
+    readonly perspectiveMat4LH: (out: GLMat4, fov: number, aspect: number, near: number, far: number) => GLMat4;
+    readonly transformCoordinates: (out: GLVec3, v: GLVec3, m: GLMat4) => GLVec3;
+    readonly transformNormal: (out: GLVec3, v: GLVec3, m: GLMat4) => GLVec3;
+    readonly quatFromAxisAngle: (out: GLQuat, axis: GLVec3, angle: number) => GLQuat;
+    readonly quatFromYawPitchRoll: (out: GLQuat, yaw: number, pitch: number, roll: number) => GLQuat;
+    readonly multiplyQuat: (out: GLQuat, a: GLQuat, b: GLQuat) => GLQuat;
+    readonly createTransformNode: (name?: string, parent?: GLTransformNode | null) => GLTransformNode;
+    readonly computeWorldMatrix: (node: GLTransformNode) => GLMat4;
+    readonly createArcRotateCamera: (alpha: number, beta: number, radius: number, target: GLVec3) => GLArcRotateCamera;
+    readonly updateArcRotateCamera: (camera: GLArcRotateCamera, aspect: number) => void;
+    readonly projectPoint: (out: GLVec3, point: GLVec3, world: GLMat4 | null, transform: GLMat4, x: number, y: number, width: number, height: number) => GLVec3;
+    readonly setDepthBias: (engine: F["engine"], factor: number, units: number) => void;
+    readonly createLitEffect: (engine: F["engine"], options?: GLLitEffectOptions) => F["effect"];
 }
 
 /** Name of a backend-neutral operation. */
