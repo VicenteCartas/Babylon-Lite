@@ -5,7 +5,9 @@
  * unlit mode (`disableLighting`). Lighting follows the Standard material
  * equations: `clamp(diffuseLight * diffuseColor + emissiveColor) * texture.rgb`.
  *
- * Vertex attributes: `position` (vec3), `normal` (vec3) and, when textured, `uv` (vec2).
+ * Vertex attributes: `position` (vec3), `normal` (vec3) and, when textured, `uv` (vec2),
+ * plus any `extraAttributeNames`. The output is opaque (alpha 1), matching Babylon.js for
+ * materials without alpha blending.
  * Uniforms are listed in {@link GL_LIT_UNIFORMS}. Light directions are normalized
  * world-space vectors (`hemiDirection` points toward the sky color,
  * `directionalDirection` is the direction the light travels), and light colors
@@ -41,12 +43,14 @@ out vec2 vUV;
 uniform mat4 world;
 uniform mat4 viewProjection;
 out vec3 vNormalW;
+VERTEX_DECLARATIONS
 void main(void) {
     vNormalW = normalize(vec3(world * vec4(normal, 0.0)));
 #ifdef TEXTURE
     vUV = uv;
 #endif
     gl_Position = viewProjection * (world * vec4(position, 1.0));
+VERTEX_MAIN_END
 }`;
 
 const LIT_FRAGMENT_SOURCE = `#version 300 es
@@ -66,6 +70,7 @@ uniform vec3 hemiGroundColor;
 uniform vec3 directionalDirection;
 uniform vec3 directionalColor;
 out vec4 glFragColor;
+FRAGMENT_DECLARATIONS
 #ifdef TEXTURE
 #ifdef CUSTOM_SAMPLE
 CUSTOM_SAMPLE_SOURCE
@@ -83,7 +88,6 @@ void main(void) {
     if (baseColor.a < alphaCutoff) {
         discard;
     }
-    baseColor.a = 1.0;
 #endif
     vec3 diffuseBase = vec3(0.0);
 #ifdef LIGHTING
@@ -91,7 +95,7 @@ void main(void) {
     diffuseBase += mix(hemiGroundColor, hemiColor, dot(n, hemiDirection) * 0.5 + 0.5);
     diffuseBase += max(0.0, dot(n, -directionalDirection)) * directionalColor;
 #endif
-    glFragColor = vec4(clamp(diffuseBase * diffuseColor + emissiveColor, 0.0, 1.0) * baseColor.rgb, baseColor.a);
+    glFragColor = vec4(clamp(diffuseBase * diffuseColor + emissiveColor, 0.0, 1.0) * baseColor.rgb, 1.0);
 }`;
 
 /**
@@ -117,15 +121,20 @@ export function createLitEffect(engine: GLEngineContext, options: GLLitEffectOpt
     let fragmentSource = LIT_FRAGMENT_SOURCE;
     if (options.sampleDiffuseSource !== undefined) {
         defines += "#define CUSTOM_SAMPLE\n";
-        fragmentSource = fragmentSource.replace("CUSTOM_SAMPLE_SOURCE", options.sampleDiffuseSource);
+        fragmentSource = insertGLSL(fragmentSource, "CUSTOM_SAMPLE_SOURCE", options.sampleDiffuseSource);
     }
     return createEffect(engine, {
         name: "lite-gl-lit",
-        vertexSource: LIT_VERTEX_SOURCE,
-        fragmentSource,
+        vertexSource: insertGLSL(insertGLSL(LIT_VERTEX_SOURCE, "VERTEX_DECLARATIONS", options.vertexDeclarations), "VERTEX_MAIN_END", options.vertexMainEnd),
+        fragmentSource: insertGLSL(fragmentSource, "FRAGMENT_DECLARATIONS", options.fragmentDeclarations),
         uniformNames: options.extraUniformNames ? [...GL_LIT_UNIFORMS, ...options.extraUniformNames] : GL_LIT_UNIFORMS,
         samplerNames: textured ? ["diffuseSampler"] : [],
-        attributeNames: textured ? ["position", "normal", "uv"] : ["position", "normal"],
+        attributeNames: [...(textured ? ["position", "normal", "uv"] : ["position", "normal"]), ...(options.extraAttributeNames ?? [])],
         defines,
     });
+}
+
+/** Replace a hook marker with app GLSL. A replacer function keeps any `$` in the GLSL literal. */
+function insertGLSL(source: string, marker: string, glsl = ""): string {
+    return source.replace(marker, () => glsl);
 }

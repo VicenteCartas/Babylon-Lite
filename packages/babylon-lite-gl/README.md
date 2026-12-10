@@ -323,6 +323,8 @@ runRenderLoop(engine, () => {
 });
 ```
 
+`createLitEffect` also accepts small GLSL hooks for custom per-vertex data: `extraAttributeNames`, `vertexDeclarations`, `vertexMainEnd`, `fragmentDeclarations` and `sampleDiffuseSource` (for example a per-face UV rectangle for pixel-art filtering).
+
 Full specification: `docs/gl/architecture/06-3d.md`.
 
 ### Babylon Native (`@babylonjs/lite-gl/native`)

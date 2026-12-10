@@ -206,7 +206,7 @@ export interface GLLitEffectOptions {
     texture?: boolean;
     /** Apply the hemispheric and directional lights. When `false` only `emissiveColor` lights the surface. Default `true`. */
     lighting?: boolean;
-    /** Discard fragments whose texture alpha is below `alphaCutoff` and write opaque alpha. Default `false`. */
+    /** Discard fragments whose texture alpha is below `alphaCutoff`. Default `false`. */
     alphaTest?: boolean;
     /**
      * Optional GLSL that replaces the diffuse lookup. It must define
@@ -215,8 +215,16 @@ export interface GLLitEffectOptions {
      * pixel-art anti-aliasing. Default: `texture(s, uv)`.
      */
     sampleDiffuseSource?: string;
-    /** Extra uniform names that `sampleDiffuseSource` declares. */
+    /** Extra uniform names that the custom GLSL hooks declare. */
     extraUniformNames?: readonly string[];
+    /** Extra vertex attribute names that `vertexDeclarations` declares, bound after the built-in attributes. */
+    extraAttributeNames?: readonly string[];
+    /** GLSL inserted before the vertex `main`, e.g. extra `in` attributes and `out` varyings. */
+    vertexDeclarations?: string;
+    /** GLSL appended to the end of the vertex `main`, e.g. varying assignments. */
+    vertexMainEnd?: string;
+    /** GLSL inserted before the fragment `sampleDiffuse` function, e.g. matching `in` varyings and helpers. */
+    fragmentDeclarations?: string;
 }
 
 /**

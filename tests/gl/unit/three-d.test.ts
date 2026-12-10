@@ -258,4 +258,27 @@ describe("lite-gl lit effect", () => {
         const attributes = mock.log.filter((call) => call.name === "bindAttribLocation").map((call) => call.args[2]);
         expect(attributes).not.toContain("uv");
     });
+
+    it("inserts custom attributes, varyings and fragment declarations", () => {
+        const mock = createMockGL();
+        const engine = createGLEngine(createMockCanvas(mock));
+        mock.clear();
+        createLitEffect(engine, {
+            extraAttributeNames: ["uvRect"],
+            vertexDeclarations: "in vec4 uvRect; out vec4 vUvRect;",
+            vertexMainEnd: "vUvRect = uvRect * 1.0;",
+            fragmentDeclarations: "in vec4 vUvRect;",
+            sampleDiffuseSource: "vec4 sampleDiffuse(sampler2D s, vec2 uv) { return texture(s, clamp(uv, vUvRect.xy, vUvRect.zw)); }",
+        });
+        const sources = mock.log.filter((call) => call.name === "shaderSource").map((call) => call.args[1] as string);
+        const vertex = sources.find((source) => source.includes("gl_Position"))!;
+        const fragment = sources.find((source) => source.includes("glFragColor"))!;
+        expect(vertex.indexOf("out vec4 vUvRect;")).toBeLessThan(vertex.indexOf("void main"));
+        expect(vertex.indexOf("vUvRect = uvRect * 1.0;")).toBeGreaterThan(vertex.indexOf("gl_Position"));
+        expect(fragment.indexOf("in vec4 vUvRect;")).toBeLessThan(fragment.indexOf("vec4 sampleDiffuse"));
+        expect(vertex + fragment).not.toMatch(/VERTEX_DECLARATIONS|VERTEX_MAIN_END|FRAGMENT_DECLARATIONS/);
+        expect(fragment).toContain("baseColor.rgb, 1.0)");
+        const attributes = mock.log.filter((call) => call.name === "bindAttribLocation").map((call) => call.args[2]);
+        expect(attributes).toEqual(["position", "normal", "uv", "uvRect"]);
+    });
 });
