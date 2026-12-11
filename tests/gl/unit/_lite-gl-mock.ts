@@ -356,6 +356,9 @@ export function createMockGL(): MockGL {
         texParameteri: (target: number, p: number, v: number): void => {
             rec("texParameteri", target, p, v);
         },
+        texParameterf: (target: number, p: number, v: number): void => {
+            rec("texParameterf", target, p, v);
+        },
         generateMipmap: (target: number): void => {
             rec("generateMipmap", target);
         },

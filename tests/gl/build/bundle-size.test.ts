@@ -227,6 +227,27 @@ describe("babylon-lite-gl bundle size ceilings", () => {
         expect(all.contents.byteLength, "core GL + 3D helpers grew beyond their budget").toBeLessThanOrEqual(20700);
     });
 
+    it("keeps anisotropic filtering out of bundles that do not import it", async () => {
+        const bundle = async (exports: string) =>
+            (
+                await build({
+                    stdin: { contents: `export { ${exports} } from "babylon-lite-gl";`, resolveDir: repoRoot, sourcefile: "anisotropy-entry.ts" },
+                    bundle: true,
+                    minify: true,
+                    treeShaking: true,
+                    format: "esm",
+                    target: "esnext",
+                    platform: "browser",
+                    legalComments: "none",
+                    alias: liteGlAlias,
+                    write: false,
+                })
+            ).outputFiles[0]!.text;
+        const textures = "createGLEngine, createRawTexture, updateTextureSamplingPreset, updateTextureWrapMode";
+        expect(await bundle(textures)).not.toContain("EXT_texture_filter_anisotropic");
+        expect(await bundle(`${textures}, setTextureAnisotropy`)).toContain("EXT_texture_filter_anisotropic");
+    });
+
     for (const scene of scenes) {
         it(`scene${scene.id} (${scene.slug}) ≤ ${scene.maxRawKB} KB raw`, async () => {
             const { rawKB, gzipKB } = await measureSceneBundle(scene.id);
