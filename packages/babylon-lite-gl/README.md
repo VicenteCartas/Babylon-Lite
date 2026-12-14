@@ -323,7 +323,7 @@ runRenderLoop(engine, () => {
 });
 ```
 
-`createLitEffect` also accepts small GLSL hooks for custom per-vertex data: `extraAttributeNames`, `vertexDeclarations`, `vertexMainEnd`, `fragmentDeclarations` and `sampleDiffuseSource` (for example a per-face UV rectangle for pixel-art filtering).
+`createLitEffect` also accepts small GLSL hooks for custom per-vertex data: `extraAttributeNames`, `vertexDeclarations`, `vertexMainEnd`, `fragmentDeclarations` and `sampleDiffuseSource` (for example a per-face UV rectangle for pixel-art filtering). Blended draws opt in with `alphaBlend` (output the `alpha` uniform), `alphaFromTexture` and `premultiplyAlpha`; without them the output is opaque.
 
 Full specification: `docs/gl/architecture/06-3d.md`.
 

@@ -208,6 +208,12 @@ export interface GLLitEffectOptions {
     lighting?: boolean;
     /** Discard fragments whose texture alpha is below `alphaCutoff`. Default `false`. */
     alphaTest?: boolean;
+    /** Output the `alpha` uniform as fragment alpha instead of 1, for blended draws. Default `false`. */
+    alphaBlend?: boolean;
+    /** With `alphaBlend`, multiply the output alpha by the texture alpha. Default `false`. */
+    alphaFromTexture?: boolean;
+    /** Multiply the output RGB by the output alpha, for premultiplied blending. Default `false`. */
+    premultiplyAlpha?: boolean;
     /**
      * Optional GLSL that replaces the diffuse lookup. It must define
      * `vec4 sampleDiffuse(sampler2D s, vec2 uv)` returning straight (non-premultiplied)

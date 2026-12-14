@@ -277,8 +277,29 @@ describe("lite-gl lit effect", () => {
         expect(vertex.indexOf("vUvRect = uvRect * 1.0;")).toBeGreaterThan(vertex.indexOf("gl_Position"));
         expect(fragment.indexOf("in vec4 vUvRect;")).toBeLessThan(fragment.indexOf("vec4 sampleDiffuse"));
         expect(vertex + fragment).not.toMatch(/VERTEX_DECLARATIONS|VERTEX_MAIN_END|FRAGMENT_DECLARATIONS/);
-        expect(fragment).toContain("baseColor.rgb, 1.0)");
+        expect(fragment).not.toMatch(/#define (ALPHA_BLEND|PREMULTIPLY_ALPHA)/);
         const attributes = mock.log.filter((call) => call.name === "bindAttribLocation").map((call) => call.args[2]);
         expect(attributes).toEqual(["position", "normal", "uv", "uvRect"]);
+    });
+
+    it("opts into blended, texture-alpha and premultiplied output", () => {
+        const mock = createMockGL();
+        const engine = createGLEngine(createMockCanvas(mock));
+        mock.clear();
+        createLitEffect(engine, { alphaBlend: true, alphaFromTexture: true, premultiplyAlpha: true });
+        const fragment = mock.log
+            .filter((call) => call.name === "shaderSource")
+            .map((call) => call.args[1] as string)
+            .find((source) => source.includes("glFragColor"))!;
+        expect(fragment).toMatch(/#define ALPHA_BLEND\n#define ALPHA_FROM_TEXTURE\n#define PREMULTIPLY_ALPHA/);
+
+        mock.clear();
+        createLitEffect(engine, { texture: false, alphaBlend: true, alphaFromTexture: true });
+        const untextured = mock.log
+            .filter((call) => call.name === "shaderSource")
+            .map((call) => call.args[1] as string)
+            .find((source) => source.includes("glFragColor"))!;
+        expect(untextured).toContain("#define ALPHA_BLEND");
+        expect(untextured).not.toContain("#define ALPHA_FROM_TEXTURE");
     });
 });

@@ -6,8 +6,10 @@
  * equations: `clamp(diffuseLight * diffuseColor + emissiveColor) * texture.rgb`.
  *
  * Vertex attributes: `position` (vec3), `normal` (vec3) and, when textured, `uv` (vec2),
- * plus any `extraAttributeNames`. The output is opaque (alpha 1), matching Babylon.js for
- * materials without alpha blending.
+ * plus any `extraAttributeNames`. The output alpha is 1 unless `alphaBlend` is set, matching
+ * Babylon.js: then it is the `alpha` uniform (material alpha × mesh visibility), times the
+ * texture alpha with `alphaFromTexture`. `premultiplyAlpha` multiplies RGB by that alpha, as
+ * Babylon.js does for premultiplied alpha modes.
  * Uniforms are listed in {@link GL_LIT_UNIFORMS}. Light directions are normalized
  * world-space vectors (`hemiDirection` points toward the sky color,
  * `directionalDirection` is the direction the light travels), and light colors
@@ -24,6 +26,7 @@ export const GL_LIT_UNIFORMS: readonly string[] = [
     "diffuseColor",
     "emissiveColor",
     "alphaCutoff",
+    "alpha",
     "hemiDirection",
     "hemiColor",
     "hemiGroundColor",
@@ -64,6 +67,7 @@ uniform sampler2D diffuseSampler;
 uniform vec3 diffuseColor;
 uniform vec3 emissiveColor;
 uniform float alphaCutoff;
+uniform float alpha;
 uniform vec3 hemiDirection;
 uniform vec3 hemiColor;
 uniform vec3 hemiGroundColor;
@@ -95,7 +99,18 @@ void main(void) {
     diffuseBase += mix(hemiGroundColor, hemiColor, dot(n, hemiDirection) * 0.5 + 0.5);
     diffuseBase += max(0.0, dot(n, -directionalDirection)) * directionalColor;
 #endif
-    glFragColor = vec4(clamp(diffuseBase * diffuseColor + emissiveColor, 0.0, 1.0) * baseColor.rgb, 1.0);
+#ifdef ALPHA_BLEND
+    float outAlpha = alpha;
+#ifdef ALPHA_FROM_TEXTURE
+    outAlpha *= baseColor.a;
+#endif
+#else
+    float outAlpha = 1.0;
+#endif
+    glFragColor = vec4(clamp(diffuseBase * diffuseColor + emissiveColor, 0.0, 1.0) * baseColor.rgb, outAlpha);
+#ifdef PREMULTIPLY_ALPHA
+    glFragColor.rgb *= outAlpha;
+#endif
 }`;
 
 /**
@@ -117,6 +132,15 @@ export function createLitEffect(engine: GLEngineContext, options: GLLitEffectOpt
     }
     if (options.alphaTest) {
         defines += "#define ALPHA_TEST\n";
+    }
+    if (options.alphaBlend) {
+        defines += "#define ALPHA_BLEND\n";
+        if (options.alphaFromTexture && textured) {
+            defines += "#define ALPHA_FROM_TEXTURE\n";
+        }
+    }
+    if (options.premultiplyAlpha) {
+        defines += "#define PREMULTIPLY_ALPHA\n";
     }
     let fragmentSource = LIT_FRAGMENT_SOURCE;
     if (options.sampleDiffuseSource !== undefined) {

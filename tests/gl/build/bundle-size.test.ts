@@ -224,7 +224,7 @@ describe("babylon-lite-gl bundle size ceilings", () => {
         );
         expect(all.text).toMatch(threeD);
         // Measured with this esbuild configuration, including the core GL helpers above.
-        expect(all.contents.byteLength, "core GL + 3D helpers grew beyond their budget").toBeLessThanOrEqual(20700);
+        expect(all.contents.byteLength, "core GL + 3D helpers grew beyond their budget").toBeLessThanOrEqual(21100);
     });
 
     it("keeps anisotropic filtering out of bundles that do not import it", async () => {
